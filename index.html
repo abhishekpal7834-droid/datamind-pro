@@ -1,0 +1,120 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DataMind Pro</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080e1c;color:white;font-family:Arial}
+header{padding:20px;background:#111d32;color:#55b4ff;font-size:24px;font-weight:bold}
+main{max-width:700px;margin:auto;padding:20px}
+h1 span{color:#50aaff}
+.card{background:#14213a;padding:20px;border-radius:14px;margin:18px 0;border:1px solid #304766}
+input{width:100%;padding:13px;margin:7px 0;background:#081326;color:white;border:1px solid #456080;border-radius:8px}
+button{padding:12px;background:#1686ee;color:white;border:0;border-radius:8px;margin:4px;font-weight:bold}
+.result{color:#55bdff;overflow-wrap:anywhere}
+footer{text-align:center;color:#9aabc4;padding:25px}
+</style>
+</head>
+<body>
+<header>DataMind Pro</header>
+<main>
+<h1>Smart Tools <span>For Everyone</span></h1>
+<p>Mathematics | Crypto | Security</p>
+
+<div class="card">
+<h2>🧮 Calculator</h2>
+<input id="a" type="number" placeholder="First number">
+<input id="b" type="number" placeholder="Second number">
+<button onclick="calculate('+')">+</button>
+<button onclick="calculate('-')">−</button>
+<button onclick="calculate('*')">×</button>
+<button onclick="calculate('/')">÷</button>
+<p id="calcResult" class="result">Result: —</p>
+</div>
+
+<div class="card">
+<h2>📈 RSI Calculator</h2>
+<p>Enter at least 15 closing prices, oldest first.</p>
+<input id="prices" placeholder="100,102,101,104,...">
+<button onclick="calculateRSI()">Calculate RSI</button>
+<p id="rsiResult" class="result">RSI: —</p>
+</div>
+
+<div class="card">
+<h2>🔐 AES-256 Encryption</h2>
+<input id="message" placeholder="Enter your text">
+<input id="password" type="password" placeholder="Password (8+ characters)">
+<button onclick="encryptText()">Encrypt</button>
+<button onclick="decryptText()">Decrypt</button>
+<p id="securityResult" class="result">Your result appears here.</p>
+</div>
+</main>
+<footer>© 2026 DataMind Pro | Free Smart Tools</footer>
+
+<script>
+function calculate(op){
+let x=Number(document.getElementById('a').value);
+let y=Number(document.getElementById('b').value);
+if(document.getElementById('a').value===''||document.getElementById('b').value===''){
+document.getElementById('calcResult').textContent='Enter both numbers';return;
+}
+if(op==='/'&&y===0){
+document.getElementById('calcResult').textContent='Cannot divide by zero';return;
+}
+let r=op==='+'?x+y:op==='-'?x-y:op==='*'?x*y:x/y;
+document.getElementById('calcResult').textContent='Result: '+r;
+}
+
+function calculateRSI(){
+let p=document.getElementById('prices').value.split(',').map(Number);
+let out=document.getElementById('rsiResult');
+if(p.length<15||p.some(x=>!Number.isFinite(x))){
+out.textContent='Enter at least 15 valid prices';return;
+}
+let g=0,l=0;
+for(let i=p.length-14;i<p.length;i++){
+let d=p[i]-p[i-1];
+g+=Math.max(d,0);l+=Math.max(-d,0);
+}
+let ag=g/14,al=l/14;
+let r=al===0?(ag===0?50:100):100-100/(1+ag/al);
+out.textContent='RSI: '+r.toFixed(2);
+}
+
+const te=new TextEncoder(),td=new TextDecoder();
+function toB64(v){return btoa(String.fromCharCode(...new Uint8Array(v)))}
+function fromB64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+async function getKey(p,s){
+let base=await crypto.subtle.importKey('raw',te.encode(p),'PBKDF2',false,['deriveKey']);
+return crypto.subtle.deriveKey({name:'PBKDF2',salt:s,iterations:250000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function encryptText(){
+let out=document.getElementById('securityResult');
+try{
+let m=document.getElementById('message').value;
+let p=document.getElementById('password').value;
+if(!m||p.length<8)throw Error('Enter text and password of 8+ characters');
+let s=crypto.getRandomValues(new Uint8Array(16));
+let iv=crypto.getRandomValues(new Uint8Array(12));
+let k=await getKey(p,s);
+let c=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,te.encode(m));
+out.textContent='DM1:'+toB64(s)+':'+toB64(iv)+':'+toB64(c);
+}catch(e){out.textContent=e.message}
+}
+async function decryptText(){
+let out=document.getElementById('securityResult');
+try{
+let p=document.getElementById('password').value;
+let parts=out.textContent.split(':');
+if(p.length<8||parts.length!==4||parts[0]!=='DM1')throw Error('Invalid encrypted text or password');
+let k=await getKey(p,fromB64(parts[1]));
+let v=await crypto.subtle.decrypt({name:'AES-GCM',iv:fromB64(parts[2])},k,fromB64(parts[3]));
+out.textContent=td.decode(v);
+}catch(e){out.textContent='Decryption failed. Check password and encrypted text.'}
+}
+</script>
+</body>
+</html>
